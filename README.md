@@ -46,3 +46,18 @@ Source adapter, rights approval, actual provider credentials, hosting, and end-t
 `python3 -m unittest discover -s tests -v`
 
 `node --check deals.js`
+
+
+## Viral-first product discovery
+
+The storefront now accepts a separate `trending` list, ranked by an authorized commercial social-listening provider's **product-level** rank (lower is stronger), not by a made-up combined metric. A verified, in-stock Amazon product need not be discounted to appear in this section.
+
+The upstream matching/discovery service must identify products from commercially permitted trend data, match exact Amazon ASIN/variation and supply, and normalize approved results. Attach a `trend` object to the matching source product:
+
+```json
+{"commercial_use_authorized":true,"exact_asin_match":true,"observed_at":"2026-12-31T10:00:00Z","product_rank":3}
+```
+
+This is a synthetic schema example. Only set flags when the commercial usage and exact variant match have actually been verified. Keep raw social content, creator data and platform metrics out of this public feed and repository. Never download or republish other creators' clips, never treat advertisements as proof of organic virality, and do not aggregate restricted API data into custom metrics. Trend evidence expires after 24 hours; price and stock expire within an hour. The ranker never invents a social score or displays unverified popularity numbers.
+
+Research can begin with authorized commercial sources or manual review of public trend dashboards (e.g. TikTok Creative Center), and a permitted catalog data provider. An actual source adapter and publisher must still be configured and tested. Do not assume any Instagram or TikTok session is connected.
