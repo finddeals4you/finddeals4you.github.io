@@ -90,6 +90,60 @@ def normalize(raw, now):
         deal["image_url"] = raw["image_url"]
     return score, deal
 
+def normalize_trending(raw, now):
+    """Accept only a commercially usable, verified product trend, not scraped post metrics."""
+    if not isinstance(raw, dict):
+        return None
+    trend = raw.get("trend")
+    if not isinstance(trend, dict) or trend.get("commercial_use_authorized") is not True or trend.get("exact_asin_match") is not True:
+        return None
+    observed = timestamp(trend.get("observed_at"))
+    strength = trend.get("product_rank")
+    if observed is None or observed > now + timedelta(minutes=1) or now - observed > timedelta(hours=24):
+        return None
+    if type(strength) is not int or strength < 1 or strength > 100000:
+        return None
+    # Historical list prices and discounts are NOT required for trending picks.
+    asin, title, category = raw.get("asin"), raw.get("title"), raw.get("category")
+    if not isinstance(asin, str) or not ASIN.fullmatch(asin):
+        return None
+    if not isinstance(title, str) or not title.strip() or len(title) > 200:
+        return None
+    if not isinstance(category, str) or category not in VALID_CATEGORIES or raw.get("in_stock") is not True:
+        return None
+    if raw.get("currency") != "USD" or not money(raw.get("price")):
+        return None
+    checked = timestamp(raw.get("checked_at"))
+    if checked is None or checked > now + timedelta(minutes=1) or now - checked >= MAX_AGE:
+        return None
+    expires = min(checked + MAX_AGE, observed + timedelta(hours=24))
+    if raw.get("expires_at") is not None:
+        supplied = timestamp(raw.get("expires_at"))
+        if supplied is None:
+            return None
+        expires = min(expires, supplied)
+    if expires <= now:
+        return None
+    deal = {"asin":asin,"title":title.strip(),"category":category,"currency":"USD",
+            "price":round(raw["price"],2),"in_stock":True,
+            "checked_at":checked.isoformat(),"expires_at":expires.isoformat(),
+            "kind":"trending"}
+    if raw.get("image_display_authorized") is True and https(raw.get("image_url")):
+        deal["image_url"]=raw["image_url"]
+    return strength, deal
+
+def rank_trends(items, now=None):
+    now = now or utcnow()
+    by_asin = {}
+    for raw in items:
+        result = normalize_trending(raw, now)
+        if result:
+            rank_number, deal = result
+            asin = deal["asin"]
+            if asin not in by_asin or rank_number < by_asin[asin][0]:
+                by_asin[asin] = (rank_number,deal)
+    return [deal for _,deal in sorted(by_asin.values(),key=lambda pair:(pair[0],pair[1]["asin"]))[:10]]
+
 def rank(items, now=None):
     now = now or utcnow()
     best = {}
@@ -124,22 +178,27 @@ class Cache:
     def __init__(self):
         self.lock=threading.Lock()
         self.data=[]
+        self.trending=[]
         self.healthy=False
     def update(self):
         try:
-            ranked=rank(load_source())
+            source=load_source()
+            trending=rank_trends(source)
+            ranked=rank(source)
         except Exception:
             # No source credentials, URLs, or response data in logs.
             print("Source refresh failed; previously verified items will expire.",flush=True)
             return
         with self.lock:
             self.data=ranked
+            self.trending=trending
             self.healthy=True
-        print(f"Source refresh complete: {len(ranked)} qualifying deals.",flush=True)
+        print(f"Source refresh complete: {len(trending)} trending products, {len(ranked)} qualifying deals.",flush=True)
     def current(self):
         now=utcnow()
         with self.lock:
-            return self.healthy, [d for d in self.data if timestamp(d["expires_at"])>now]
+            return (self.healthy, [d for d in self.data if timestamp(d["expires_at"])>now],
+                    [d for d in self.trending if timestamp(d["expires_at"])>now])
 
 cache=Cache()
 def refresh_loop():
@@ -152,13 +211,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ("/deals.json","/health"):
             self.send_error(404)
             return
-        healthy, items=cache.current()
+        healthy, items, trending=cache.current()
         if self.path=="/health":
             status=200 if healthy else 503
-            payload={"configured":bool(os.environ.get("AUTHORIZED_DEALS_FEED")),"source_loaded":healthy,"active_deals":len(items)}
+            payload={"configured":bool(os.environ.get("AUTHORIZED_DEALS_FEED")),"source_loaded":healthy,"active_deals":len(items),"trending_products":len(trending)}
         else:
             status=200 if healthy else 503
-            payload={"schema_version":1,"deals":items}
+            payload={"schema_version":1,"deals":items,"trending":trending}
         data=json.dumps(payload,separators=(",",":")).encode()
         self.send_response(status)
         self.send_header("Content-Type","application/json; charset=utf-8")
