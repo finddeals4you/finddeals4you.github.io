@@ -18,7 +18,9 @@ MAX_AGE = timedelta(hours=1)
 REFRESH_SECONDS = 30 * 60
 ASIN = re.compile(r"^[A-Z0-9]{10}$")
 VALID_CATEGORIES = {"Home", "Kitchen"}
-BASELINES = {"30-day median", "90-day median"}
+BASELINES = {"Amazon list price", "Amazon typical price", "Amazon reference price"}
+CURATED_ASINS = {"B0764HS4SL","B0CP9Z56SW","B003OAJGJO","B0CGRGRXPY","B001C2F5NW","B0DFY5TNFX","B00004OCKR","B00FXNABPI","B0973DGD8P","B0CTJGJL2T"}
+PRICE_SOURCES = ("creators_api", "pa_api")
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -45,92 +47,93 @@ def https(value):
     except ValueError:
         return False
 
-def normalize(raw, now):
-    if not isinstance(raw, dict):
-        return None
-    asin, title, category = raw.get("asin"), raw.get("title"), raw.get("category")
-    if not isinstance(asin, str) or not ASIN.fullmatch(asin):
-        return None
-    if not isinstance(title, str) or not title.strip() or len(title) > 200:
-        return None
-    if not isinstance(category, str) or category not in VALID_CATEGORIES or raw.get("in_stock") is not True:
-        return None
-    if raw.get("currency") != "USD":
-        return None
-    price, reference = raw.get("price"), raw.get("reference_price")
-    basis = raw.get("reference_basis")
-    if not money(price) or not money(reference) or price >= reference or not isinstance(basis, str) or basis not in BASELINES:
-        return None
-    discount = (reference - price) / reference
-    if discount + 1e-10 < 0.10:
-        return None
-    checked = timestamp(raw.get("checked_at"))
-    if checked is None or checked > now + timedelta(minutes=1) or now - checked >= MAX_AGE:
-        return None
-    expires = checked + MAX_AGE
-    supplied_expiry = raw.get("expires_at")
-    if supplied_expiry is not None:
-        provider_expiry = timestamp(supplied_expiry)
-        if provider_expiry is None:
-            return None
-        expires = min(expires, provider_expiry)
-    if expires <= now:
-        return None
-    # An authorized data source may supply a demand estimate in units/month.
-    demand = raw.get("monthly_demand")
-    demand_score = min(1, math.log10(1+max(0,demand))/5) if number(demand) else 0
-    # Discount is dominant; demand is optional and never invented.
-    score = 0.8 * discount + 0.2 * demand_score
-    deal = {"asin":asin, "title":title.strip(), "category":category, "currency":"USD",
-            "price":round(price,2), "reference_price":round(reference,2),
-            "reference_basis":basis, "in_stock":True, "checked_at":checked.isoformat(),
-            "expires_at":expires.isoformat()}
-    # Only include an explicitly authorized display URL, never download/store it.
-    if raw.get("image_display_authorized") is True and https(raw.get("image_url")):
-        deal["image_url"] = raw["image_url"]
-    return score, deal
+def amazon_link(value):
+    if not https(value):
+        return False
+    return urlsplit(value).hostname in ("amazon.com","www.amazon.com")
 
-def normalize_trending(raw, now):
-    """Accept only a commercially usable, verified product trend, not scraped post metrics."""
-    if not isinstance(raw, dict):
+def normalize_listing(raw, now):
+    """Only accept current catalog facts supplied by a licensed Amazon API adapter."""
+    if not isinstance(raw,dict) or raw.get("amazon_data_authorized") is not True or raw.get("price_source") not in PRICE_SOURCES:
         return None
-    trend = raw.get("trend")
-    if not isinstance(trend, dict) or trend.get("commercial_use_authorized") is not True or trend.get("exact_asin_match") is not True:
+    asin,title,category=raw.get("asin"),raw.get("title"),raw.get("category")
+    if not isinstance(asin,str) or not ASIN.fullmatch(asin):
         return None
-    observed = timestamp(trend.get("observed_at"))
-    strength = trend.get("product_rank")
-    if observed is None or observed > now + timedelta(minutes=1) or now - observed > timedelta(hours=24):
+    if not isinstance(title,str) or not title.strip() or len(title)>200:
         return None
-    if type(strength) is not int or strength < 1 or strength > 100000:
+    if not isinstance(category,str) or category not in VALID_CATEGORIES or raw.get("in_stock") is not True:
         return None
-    # Historical list prices and discounts are NOT required for trending picks.
-    asin, title, category = raw.get("asin"), raw.get("title"), raw.get("category")
-    if not isinstance(asin, str) or not ASIN.fullmatch(asin):
+    if raw.get("currency")!="USD" or not money(raw.get("price")):
         return None
-    if not isinstance(title, str) or not title.strip() or len(title) > 200:
+    checked=timestamp(raw.get("checked_at"))
+    if checked is None or checked>now+timedelta(minutes=1) or now-checked>=MAX_AGE:
         return None
-    if not isinstance(category, str) or category not in VALID_CATEGORIES or raw.get("in_stock") is not True:
+    expires=checked+MAX_AGE
+    for field in ("expires_at","promotion_ends_at"):
+        if raw.get(field) is not None:
+            limit=timestamp(raw[field])
+            if limit is None or limit<=now:
+                return None
+            expires=min(expires,limit)
+    if expires<=now:
         return None
-    if raw.get("currency") != "USD" or not money(raw.get("price")):
-        return None
-    checked = timestamp(raw.get("checked_at"))
-    if checked is None or checked > now + timedelta(minutes=1) or now - checked >= MAX_AGE:
-        return None
-    expires = min(checked + MAX_AGE, observed + timedelta(hours=24))
-    if raw.get("expires_at") is not None:
-        supplied = timestamp(raw.get("expires_at"))
-        if supplied is None:
-            return None
-        expires = min(expires, supplied)
-    if expires <= now:
-        return None
-    deal = {"asin":asin,"title":title.strip(),"category":category,"currency":"USD",
-            "price":round(raw["price"],2),"in_stock":True,
-            "checked_at":checked.isoformat(),"expires_at":expires.isoformat(),
-            "kind":"trending"}
+    d={"asin":asin,"title":title.strip(),"category":category,"currency":"USD",
+       "price":round(raw["price"],2),"in_stock":True,"checked_at":checked.isoformat(),
+       "expires_at":expires.isoformat(),"amazon_data_authorized":True,"price_source":raw["price_source"]}
+    reference,basis=raw.get("reference_price"),raw.get("reference_basis")
+    if money(reference) and reference>raw["price"] and isinstance(basis,str) and basis in BASELINES:
+        d["reference_price"]=round(reference,2)
+        d["reference_basis"]=basis
+    if raw.get("promotion_ends_at") is not None:
+        d["promotion_ends_at"]=timestamp(raw["promotion_ends_at"]).isoformat()
+    rating,count=raw.get("rating"),raw.get("rating_count")
+    if (raw.get("rating_source") in PRICE_SOURCES and amazon_link(raw.get("rating_url"))
+        and number(rating) and 1<=rating<=5 and type(count) is int and count>=1):
+        d.update({"rating":rating,"rating_count":count,"rating_source":raw["rating_source"],"rating_authorized":True})
     if raw.get("image_display_authorized") is True and https(raw.get("image_url")):
-        deal["image_url"]=raw["image_url"]
-    return strength, deal
+        d["image_url"]=raw["image_url"]
+    return d
+
+def normalize(raw, now):
+    deal=normalize_listing(raw,now)
+    if deal is None or "reference_price" not in deal:
+        return None
+    discount=(deal["reference_price"]-deal["price"])/deal["reference_price"]
+    if discount+1e-10<.10:
+        return None
+    demand=raw.get("monthly_demand")
+    demand_score=min(1,math.log10(1+max(0,demand))/5) if number(demand) else 0
+    return 0.8*discount+0.2*demand_score,deal
+
+def normalize_trending(raw,now):
+    if not isinstance(raw,dict):
+        return None
+    trend=raw.get("trend")
+    if not isinstance(trend,dict) or trend.get("commercial_use_authorized") is not True or trend.get("exact_asin_match") is not True:
+        return None
+    observed=timestamp(trend.get("observed_at"))
+    strength=trend.get("product_rank")
+    if observed is None or observed>now+timedelta(minutes=1) or now-observed>=timedelta(hours=24):
+        return None
+    if type(strength) is not int or not 1<=strength<=100000:
+        return None
+    deal=normalize_listing(raw,now)
+    if deal is None:
+        return None
+    deal["expires_at"]=min(timestamp(deal["expires_at"]),observed+timedelta(hours=24)).isoformat()
+    deal["kind"]="trending"
+    return strength,deal
+
+def curated_listings(items,now=None):
+    now=now or utcnow()
+    by_asin={}
+    for raw in items:
+        deal=normalize_listing(raw,now)
+        if deal and deal["asin"] in CURATED_ASINS:
+            existing=by_asin.get(deal["asin"])
+            if existing is None or timestamp(deal["checked_at"])>timestamp(existing["checked_at"]):
+                by_asin[deal["asin"]]=deal
+    return list(by_asin.values())
 
 def rank_trends(items, now=None):
     now = now or utcnow()
@@ -179,12 +182,14 @@ class Cache:
         self.lock=threading.Lock()
         self.data=[]
         self.trending=[]
+        self.curated=[]
         self.healthy=False
     def update(self):
         try:
             source=load_source()
             trending=rank_trends(source)
             ranked=rank(source)
+            curated=curated_listings(source)
         except Exception:
             # No source credentials, URLs, or response data in logs.
             print("Source refresh failed; previously verified items will expire.",flush=True)
@@ -192,13 +197,15 @@ class Cache:
         with self.lock:
             self.data=ranked
             self.trending=trending
+            self.curated=curated
             self.healthy=True
         print(f"Source refresh complete: {len(trending)} trending products, {len(ranked)} qualifying deals.",flush=True)
     def current(self):
         now=utcnow()
         with self.lock:
             return (self.healthy, [d for d in self.data if timestamp(d["expires_at"])>now],
-                    [d for d in self.trending if timestamp(d["expires_at"])>now])
+                    [d for d in self.trending if timestamp(d["expires_at"])>now],
+                    [d for d in self.curated if timestamp(d["expires_at"])>now])
 
 cache=Cache()
 def refresh_loop():
@@ -211,13 +218,13 @@ class Handler(BaseHTTPRequestHandler):
         if self.path not in ("/deals.json","/health"):
             self.send_error(404)
             return
-        healthy, items, trending=cache.current()
+        healthy, items, trending, curated=cache.current()
         if self.path=="/health":
             status=200 if healthy else 503
-            payload={"configured":bool(os.environ.get("AUTHORIZED_DEALS_FEED")),"source_loaded":healthy,"active_deals":len(items),"trending_products":len(trending)}
+            payload={"configured":bool(os.environ.get("AUTHORIZED_DEALS_FEED")),"source_loaded":healthy,"active_deals":len(items),"trending_products":len(trending),"curated_products":len(curated)}
         else:
             status=200 if healthy else 503
-            payload={"schema_version":1,"deals":items,"trending":trending}
+            payload={"schema_version":2,"deals":items,"trending":trending,"curated":curated}
         data=json.dumps(payload,separators=(",",":")).encode()
         self.send_response(status)
         self.send_header("Content-Type","application/json; charset=utf-8")
@@ -233,3 +240,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=="__main__":
     threading.Thread(target=refresh_loop,daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0",int(os.environ.get("PORT","8080"))),Handler).serve_forever()
+

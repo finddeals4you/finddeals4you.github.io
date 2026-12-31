@@ -76,6 +76,22 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
 @media(max-width:960px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-inner{gap:34px}}
 @media(max-width:690px){.wrap{width:calc(100% - 36px)}.site-nav{min-height:65px;gap:10px}.wordmark{font-size:18px;gap:6px}.logo-mark{width:26px;height:26px;font-size:19px}.site-nav nav{gap:12px}.nav-link{font-size:12px}.nav-shop{display:none}.hero{padding:44px 0 36px}.hero-inner{grid-template-columns:1fr;gap:21px}.hero h1{font-size:clamp(45px,11vw,66px)}.hero-copy{max-width:100%}.tagline{font-size:15px;margin-bottom:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.section{padding:25px 0}.section-head h2{font-size:26px}.featured{grid-template-columns:1fr}.feat-img{height:200px;padding:16px}.feat-body{padding:18px}.feat-title{font-size:24px}.controls{flex-wrap:wrap;gap:9px}.search{width:100%}.card-img-wrap{height:142px;padding:12px}.card-body{padding:12px;gap:8px}.card-title{font-size:14px}.card .cta{font-size:11px;padding:8px 5px;min-height:40px}.status-line{font-size:11px}.badge{font-size:10px}footer{flex-direction:column;gap:12px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+/* Product information stays compact and uses explicit labels for the source of a saving. */
+.product-details{display:flex;flex-direction:column;gap:6px}
+.product-rating{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;line-height:1.4}
+.star-rating{display:inline-block;position:relative;color:#d6d8d2;letter-spacing:1px;font-size:15px;line-height:1.2}
+.star-rating:before{content:"★★★★★"}
+.star-rating:after{content:"★★★★★";position:absolute;top:0;left:0;overflow:hidden;color:#a07143;width:var(--filled,0%);white-space:nowrap}
+.rating-number{font-weight:650;color:var(--ink)}
+.rating-count{color:var(--muted)}
+.price-reference{font-size:12px;color:var(--muted)}
+.price-reference s{font-size:14px}
+.discount-pill{background:#fff1eb;color:#943f30;font-weight:650;border-radius:3px;padding:3px 6px;font-size:11px}
+.offer-timing{font-size:12px;color:var(--green);margin:0}
+.offer-timing.unknown{color:var(--muted)}
+.shop-action{margin-top:auto;display:flex;flex-direction:column;gap:5px}
+.affiliate-note{font-size:11px;line-height:1.4;text-align:center;color:var(--muted);margin:0}
+@media(max-width:690px){.star-rating{font-size:13px}.product-rating,.offer-timing,.affiliate-note{font-size:11px}.price-reference{font-size:11px}}
 </style>
 </head>
 <body>
@@ -95,7 +111,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
     <div class="hero-copy">
       <p class="tagline">Thoughtfully curated kitchen and home essentials inspired by what people are discovering online. Integrity first — no hype, just real value.</p>
       <a class="cta" id="hero-finds" href="#curated-finds">Explore finds&nbsp; →</a>
-      <p class="disclosure">As an Amazon Associate I earn from qualifying purchases. (Paid links)</p>
+      <p class="disclosure">As an Amazon Associate I earn from qualifying purchases.</p>
     </div>
   </div>
 </section>
@@ -105,18 +121,18 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
     <div id="trend-status" class="notice" role="status">Checking for current product trends…</div>
     <div id="trend-spotlight"></div>
     <div id="trend-grid" class="grid active-grid"></div>
-    <p id="trend-disclaimer" class="disclaimer" hidden>Prices and availability are accurate as of the displayed check time and may change. The price and availability shown on Amazon at purchase apply.</p>
+    <p id="trend-disclaimer" class="disclaimer" hidden>Prices and availability are accurate as of the displayed date and time and are subject to change. Any price and availability on Amazon at the time of purchase will apply.</p>
   </section>
   <section class="section" id="active-deals" hidden aria-labelledby="active-heading">
     <div class="section-head"><h2 id="active-heading">Top 10 Active Deals</h2><span id="updated-label"></span></div>
     <div class="notice" id="feed-status" role="status">Checking for current deals…</div>
     <div id="spotlight"></div>
     <div id="active-grid" class="grid active-grid"></div>
-    <p id="price-disclaimer" class="disclaimer" hidden>Prices and availability are accurate as of the displayed check time and may change. The price and availability shown on Amazon at purchase apply.</p>
+    <p id="price-disclaimer" class="disclaimer" hidden>Prices and availability are accurate as of the displayed date and time and are subject to change. Any price and availability on Amazon at the time of purchase will apply.</p>
   </section>
   <section class="section" id="curated-finds" aria-labelledby="archive-heading">
     <div class="section-head"><h2 id="archive-heading">Curated Finds</h2><span id="count-label">10 picks</span></div>
-    <p class="disclaimer">Previously featured products. Check Amazon for current prices and availability.</p>
+    <p class="disclaimer">Discover our curated kitchen and home picks. When verified offer details are unavailable, check Amazon directly.</p>
     <div class="controls">
       <div class="filters" role="group" aria-label="Category filter">
         <button class="chip active" data-cat="all" type="button" aria-pressed="true">All</button>
@@ -126,90 +142,91 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
       <input id="search" class="search" type="search" placeholder="Search previous products…" aria-label="Search previous products">
     </div>
     <div id="grid" class="grid">
-      <article class="card archived" data-cat="Kitchen" data-search="fullstar pro 4-in-1 vegetable chopper kitchen">
+      <article class="card archived" data-asin="B0764HS4SL" data-cat="Kitchen" data-search="fullstar pro 4-in-1 vegetable chopper kitchen">
         <div class="card-img-wrap"><img class="card-img" src="fullstar.jpg" alt="Fullstar Pro 4-in-1 Vegetable Chopper" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">Fullstar Pro 4-in-1 Vegetable Chopper</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B0d9lX4NR" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B0764HS4SL/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Kitchen" data-search="stanley quencher h2.0 tumbler, 40 oz kitchen">
+      <article class="card archived" data-asin="B0CP9Z56SW" data-cat="Kitchen" data-search="stanley quencher h2.0 tumbler, 40 oz kitchen">
         <div class="card-img-wrap"><img class="card-img" src="img/B0CP9Z56SW.jpg" alt="STANLEY Quencher H2.0 Tumbler, 40 oz" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">STANLEY Quencher H2.0 Tumbler, 40 oz</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B00QSudAJ" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B0CP9Z56SW/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Kitchen" data-search="crock-pot 7-quart slow cooker (stainless) kitchen">
+      <article class="card archived" data-asin="B003OAJGJO" data-cat="Kitchen" data-search="crock-pot 7-quart slow cooker (stainless) kitchen">
         <div class="card-img-wrap"><img class="card-img" src="img/B003OAJGJO.jpg" alt="Crock-Pot 7-Quart Slow Cooker (Stainless)" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">Crock-Pot 7-Quart Slow Cooker (Stainless)</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B0gwNHyjb" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B003OAJGJO/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Kitchen" data-search="large twist chicken shredder w/ brush &amp; fork kitchen">
+      <article class="card archived" data-asin="B0CGRGRXPY" data-cat="Kitchen" data-search="large twist chicken shredder w/ brush &amp; fork kitchen">
         <div class="card-img-wrap"><img class="card-img" src="img/B0CGRGRXPY.jpg" alt="Large Twist Chicken Shredder w/ Brush &amp; Fork" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">Large Twist Chicken Shredder w/ Brush &amp; Fork</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B00R7jwMK" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B0CGRGRXPY/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Kitchen" data-search="cuisinart deluxe electric can opener kitchen">
+      <article class="card archived" data-asin="B001C2F5NW" data-cat="Kitchen" data-search="cuisinart deluxe electric can opener kitchen">
         <div class="card-img-wrap"><img class="card-img" src="img/B001C2F5NW.jpg" alt="Cuisinart Deluxe Electric Can Opener" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">Cuisinart Deluxe Electric Can Opener</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B05OHKeKX" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B001C2F5NW/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Kitchen" data-search="circle joy gravity electric salt &amp; pepper set kitchen">
+      <article class="card archived" data-asin="B0DFY5TNFX" data-cat="Kitchen" data-search="circle joy gravity electric salt &amp; pepper set kitchen">
         <div class="card-img-wrap"><img class="card-img" src="img/B0DFY5TNFX.jpg" alt="CIRCLE JOY Gravity Electric Salt &amp; Pepper Set" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">CIRCLE JOY Gravity Electric Salt &amp; Pepper Set</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B01VPSDa1" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B0DFY5TNFX/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Kitchen" data-search="oxo good grips 6.22 qt salad spinner kitchen">
+      <article class="card archived" data-asin="B00004OCKR" data-cat="Kitchen" data-search="oxo good grips 6.22 qt salad spinner kitchen">
         <div class="card-img-wrap"><img class="card-img" src="img/B00004OCKR.jpg" alt="OXO Good Grips 6.22 Qt Salad Spinner" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Kitchen</span></div>
           <h3 class="card-title">OXO Good Grips 6.22 Qt Salad Spinner</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B04p9Ns1K" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B00004OCKR/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Home" data-search="amazon basics velvet hangers (30-pack) home">
+      <article class="card archived" data-asin="B00FXNABPI" data-cat="Home" data-search="amazon basics velvet hangers (30-pack) home">
         <div class="card-img-wrap"><img class="card-img" src="img/B00FXNABPI.jpg" alt="Amazon Basics Velvet Hangers (30-Pack)" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Home</span></div>
           <h3 class="card-title">Amazon Basics Velvet Hangers (30-Pack)</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B04WBhzuf" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B00FXNABPI/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Home" data-search="cozy essential vacuum storage bags (20 combo) home">
+      <article class="card archived" data-asin="B0973DGD8P" data-cat="Home" data-search="cozy essential vacuum storage bags (20 combo) home">
         <div class="card-img-wrap"><img class="card-img" src="img/B0973DGD8P.jpg" alt="Cozy Essential Vacuum Storage Bags (20 Combo)" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Home</span></div>
           <h3 class="card-title">Cozy Essential Vacuum Storage Bags (20 Combo)</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B05frTn1n" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B0973DGD8P/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
-      <article class="card archived" data-cat="Home" data-search="godonlif candle warmer lamp with timer home">
+      <article class="card archived" data-asin="B0CTJGJL2T" data-cat="Home" data-search="godonlif candle warmer lamp with timer home">
         <div class="card-img-wrap"><img class="card-img" src="img/B0CTJGJL2T.jpg" alt="GODONLIF Candle Warmer Lamp with Timer" loading="lazy"></div>
         <div class="card-body"><div class="badge-row"><span class="badge">Home</span></div>
           <h3 class="card-title">GODONLIF Candle Warmer Lamp with Timer</h3>
-          <p class="status-line">Previously featured; price and availability have not been rechecked.</p>
-          <a class="cta secondary" href="https://link.amazon/B0hvNVfFA" rel="sponsored noopener">Check on Amazon (paid link) →</a>
+          <div class="product-details" data-price-details><p class="status-line">Current price and ratings on Amazon.</p><p class="status-line">Offer end time: not verified.</p></div>
+          <div class="shop-action"><a class="cta secondary" href="https://www.amazon.com/dp/B0CTJGJL2T/ref=nosim?tag=finddeals4you-20" rel="sponsored noopener">Shop on Amazon →</a><p class="affiliate-note">I may earn a commission.</p></div>
         </div>
       </article>
       <div id="empty" class="empty">No matching products found.</div>
     </div>
   </section>
-  <footer>
+  <p id="curated-price-disclaimer" class="disclaimer" hidden>Prices and availability are accurate as of the displayed date and time and are subject to change. Any price and availability on Amazon at the time of purchase will apply.</p>
+<footer>
     <p><strong>As an Amazon Associate I earn from qualifying purchases.</strong> Store ID: <code>finddeals4you-20</code>.</p>
     <p>Follow us on <a href="https://www.instagram.com/finddeals4you">Instagram</a> &amp; <a href="https://www.tiktok.com/@finddeals4you">TikTok</a> (@finddeals4you).</p>
   </footer>
@@ -218,3 +235,4 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
 <noscript><p class="wrap">JavaScript is required to check live deals. Previously featured items remain available above.</p></noscript>
 </body>
 </html>
+
