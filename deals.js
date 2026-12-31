@@ -121,6 +121,11 @@ $("search").addEventListener("input",applyFilter);
     const response=await fetch("deal-config.json",{cache:"no-store"});
     if(!response.ok)throw new Error("Configuration missing");
     config=await response.json();
+    if(config.feed_url&&validHttps(config.feed_url)&&/^[a-zA-Z0-9_-]+-20$/.test(config.affiliate_tag)) {
+      $("trending-finds").hidden=false;$("active-deals").hidden=false;
+      $("archive-heading").textContent="Previously Featured Finds";
+      $("hero-finds").href="#trending-finds";$("nav-finds").href="#trending-finds";
+    }
     await refresh();
     const delay=Math.max(60,Math.min(300,Number(config.refresh_seconds)||180));
     setInterval(refresh,delay*1000);
