@@ -85,7 +85,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
     <nav aria-label="Official channels">
       <a class="nav-link" href="https://www.instagram.com/finddeals4you">Instagram</a>
       <a class="nav-link" href="https://www.tiktok.com/@finddeals4you">TikTok</a>
-      <a class="nav-link nav-shop" href="#active-deals">Shop deals</a>
+      <a class="nav-link nav-shop" href="#trending-finds">Shop finds</a>
     </nav>
   </div>
 </header>
@@ -93,13 +93,20 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(-
   <div class="wrap hero-inner">
     <h1>Good finds.<br><em>Greater value.</em></h1>
     <div class="hero-copy">
-      <p class="tagline">Thoughtfully curated kitchen and home essentials. Integrity first — no hype, just real value.</p>
-      <a class="cta" href="#active-deals">Explore deals&nbsp; →</a>
+      <p class="tagline">Thoughtfully curated kitchen and home essentials inspired by what people are discovering online. Integrity first — no hype, just real value.</p>
+      <a class="cta" href="#trending-finds">Explore finds&nbsp; →</a>
       <p class="disclosure">As an Amazon Associate I earn from qualifying purchases. (Paid links)</p>
     </div>
   </div>
 </section>
 <main class="wrap">
+  <section class="section" id="trending-finds" aria-labelledby="trending-heading">
+    <div class="section-head"><h2 id="trending-heading">Trending Finds</h2><span id="trend-count"></span></div>
+    <div id="trend-status" class="notice" role="status">Checking for current product trends…</div>
+    <div id="trend-spotlight"></div>
+    <div id="trend-grid" class="grid active-grid"></div>
+    <p id="trend-disclaimer" class="disclaimer" hidden>Prices and availability are accurate as of the displayed check time and may change. The price and availability shown on Amazon at purchase apply.</p>
+  </section>
   <section class="section" id="active-deals" aria-labelledby="active-heading">
     <div class="section-head"><h2 id="active-heading">Top 10 Active Deals</h2><span id="updated-label"></span></div>
     <div class="notice" id="feed-status" role="status">Checking for current deals…</div>
