@@ -27,6 +27,16 @@ function validatedDeal(raw, tag, now = Date.now()) {
   if (discount < 10) return null;
   return {...raw, discount, affiliate_url: "https://www.amazon.com/dp/" + raw.asin + "?tag=" + encodeURIComponent(tag)};
 }
+function validatedTrend(raw,tag,now=Date.now()) {
+  if(!raw || raw.kind!=="trending" || !/^[A-Z0-9]{10}$/.test(raw.asin) ||
+     typeof raw.title!=="string" || !raw.title.trim() ||
+     !["Kitchen","Home"].includes(raw.category) || raw.in_stock!==true ||
+     !Number.isFinite(raw.price) || raw.price<=0) return null;
+  const checked=Date.parse(raw.checked_at),expires=Date.parse(raw.expires_at);
+  if(!Number.isFinite(checked)||!Number.isFinite(expires)||checked>now+60000||
+     expires<=now||expires>checked+3600000||now-checked>3600000)return null;
+  return {...raw,affiliate_url:"https://www.amazon.com/dp/"+raw.asin+"?tag="+encodeURIComponent(tag)};
+}
 function renderCard(deal,featured=false) {
   const el = node("article",featured?"featured":"card");
   if (validHttps(deal.image_url)) {
@@ -39,15 +49,27 @@ function renderCard(deal,featured=false) {
   }
   const body = node("div", featured?"feat-body":"card-body");
   const badges=node("div","badge-row");
-  badges.append(node("span","badge",deal.category),node("span","badge sale",deal.discount+"% below "+deal.reference_basis));
+  badges.append(node("span","badge",deal.category));
+  if(deal.kind==="trending")badges.append(node("span","badge","Trending find"));
+  else badges.append(node("span","badge sale",deal.discount+"% below "+deal.reference_basis));
   body.append(badges,node("h3",featured?"feat-title":"card-title",deal.title));
   const prices=node("div","price-row");
-  prices.append(node("span",featured?"price-now":"card-price",money.format(deal.price)),node("span","status-line","vs. "+money.format(deal.reference_price)+" "+deal.reference_basis));
+  prices.append(node("span",featured?"price-now":"card-price",money.format(deal.price)));
+  if(deal.kind!=="trending")prices.append(node("span","status-line","vs. "+money.format(deal.reference_price)+" "+deal.reference_basis));
   body.append(prices,node("p","status-line","Checked "+checkedLabel(deal.checked_at)+" · in stock when checked."));
   const a=node("a","cta","Shop on Amazon (paid link) →"); a.href=deal.affiliate_url; a.rel="sponsored noopener";
   body.append(a); el.append(body); return el;
 }
-let config, last = [];
+let config, last = [], trends=[];
+function paintTrends(message) {
+  const valid=trends.map(d=>validatedTrend(d,config?.affiliate_tag??"")).filter(Boolean).slice(0,10);
+  $("trend-spotlight").replaceChildren();$("trend-grid").replaceChildren();
+  $("trend-status").hidden=!!valid.length;
+  $("trend-status").textContent=message||"No currently verified trending products. Please check back soon.";
+  $("trend-disclaimer").hidden=!valid.length;
+  $("trend-count").textContent=valid.length?valid.length+" current picks":"";
+  if(valid.length){$("trend-spotlight").append(renderCard(valid[0],true));for(const d of valid.slice(1))$("trend-grid").append(renderCard(d));}
+}
 function paint(message) {
   const valid = last.map(d => validatedDeal(d,config?.affiliate_tag ?? "")).filter(Boolean).slice(0,10);
   $("spotlight").replaceChildren(); $("active-grid").replaceChildren();
@@ -62,7 +84,7 @@ function paint(message) {
 }
 async function refresh() {
   if (!config?.feed_url || !validHttps(config.feed_url) || !/^[a-zA-Z0-9_-]+-20$/.test(config.affiliate_tag)) {
-    last=[]; paint("Live deal updates are not connected yet. Browse earlier finds below."); return;
+    last=[];trends=[];paint("Live deal updates are not connected yet. Browse earlier finds below.");paintTrends("Live trend updates are not connected yet. Browse earlier finds below."); return;
   }
   try {
     const response=await fetch(config.feed_url,{cache:"no-store",credentials:"omit",signal:AbortSignal.timeout(10000)});
@@ -71,9 +93,11 @@ async function refresh() {
     if (data.schema_version!==1 || !Array.isArray(data.deals)) throw new Error("Invalid feed");
     const seen=new Set();
     last=data.deals.filter(d=>d && !seen.has(d.asin) && seen.add(d.asin));
-    paint();
+    const trendSeen=new Set();
+    trends=Array.isArray(data.trending)?data.trending.filter(d=>d&&!trendSeen.has(d.asin)&&trendSeen.add(d.asin)):[];
+    paintTrends();paint();
   } catch {
-    paint("Live deals are temporarily unavailable. Please check back soon.");
+    paint("Live deals are temporarily unavailable. Please check back soon.");paintTrends("Live trends are temporarily unavailable. Please check back soon.");
   }
 }
 let activeCat="all";
@@ -103,6 +127,8 @@ $("search").addEventListener("input",applyFilter);
     setInterval(()=>{
       const filtered=last.filter(d=>validatedDeal(d,config?.affiliate_tag ?? ""));
       if(filtered.length!==last.length){last=filtered;paint();}
+      const current=trends.filter(d=>validatedTrend(d,config?.affiliate_tag??""));
+      if(current.length!==trends.length){trends=current;paintTrends();}
     },15000);
-  } catch {paint("Live deals are temporarily unavailable. Browse earlier finds below.");}
+  } catch {paint("Live deals are temporarily unavailable. Browse earlier finds below.");paintTrends("Live trends are temporarily unavailable. Browse earlier finds below.");}
 })();
